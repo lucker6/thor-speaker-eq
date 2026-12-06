@@ -15,6 +15,14 @@ without the JamesDSP app, its engine or any background service.
 Processing runs in double precision inside the audio HAL. No app runs; the quick settings tile
 is only started while the panel is open.
 
+## Measured on the device (v0.1.2, 2026-12-06)
+- Loaded by the audio HAL at boot, attached by audioserver without any app (`dumpsys
+  media.audio_flinger`: "Thor Speaker EQ", float, 48 kHz).
+- CPU: audio HAL process with the same 440 Hz test file on the speaker, 3 x 15 s each:
+  EQ on 2.4-2.8 %, EQ off 0.8-0.9 % of one core, so about 1.6 % of one core for the effect while
+  audio plays on the speaker; nothing while nothing plays. JamesDSP was not measured.
+- Listening test (EQ on vs. JamesDSP before) and tile switching: OK.
+
 ## Install
 1. Turn off JamesDSP in ThorTune (or anything else that mounts JamesDSP into
    `/vendor/lib64/soundfx`), otherwise it replaces this module's files after boot.
