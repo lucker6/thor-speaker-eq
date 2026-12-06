@@ -75,6 +75,10 @@ struct biquad {
     double b0, b1, b2, a1, a2;
 };
 
+/* Two doubles {L, R}: both channels go through each biquad together (one NEON
+ * float64x2 operation on arm64), same arithmetic per channel as scalar code. */
+typedef double v2d __attribute__((vector_size(16)));
+
 struct thoreq_ctx {
     const struct effect_interface_s *itfe; /* must be first */
     effect_config_t config;
@@ -83,7 +87,7 @@ struct thoreq_ctx {
     bool user_on;   /* property state */
     bool on_speaker; /* last EFFECT_CMD_SET_DEVICE was the built-in speaker */
     struct biquad bq[THOREQ_NUM_SECTIONS];
-    double z[2][THOREQ_NUM_SECTIONS][2]; /* transposed DF2 state per channel */
+    v2d z[THOREQ_NUM_SECTIONS][2]; /* transposed DF2 state, lanes = {L, R} */
     double post_gain;
     double lim_threshold;
     double lim_rel_coef;
@@ -211,11 +215,11 @@ static void poll_property(struct thoreq_ctx *c, size_t frames) {
     c->user_on = r.on;
 }
 
-static inline double run_cascade(struct thoreq_ctx *c, int ch, double x) {
+static inline v2d run_cascade(struct thoreq_ctx *c, v2d x) {
     for (int i = 0; i < THOREQ_NUM_SECTIONS; i++) {
         const struct biquad *q = &c->bq[i];
-        double *z = c->z[ch][i];
-        double y = q->b0 * x + z[0];
+        v2d *z = c->z[i];
+        v2d y = q->b0 * x + z[0];
         z[0] = q->b1 * x - q->a1 * y + z[1];
         z[1] = q->b2 * x - q->a2 * y;
         x = y;
@@ -226,8 +230,8 @@ static inline double run_cascade(struct thoreq_ctx *c, int ch, double x) {
 /* Process one stereo frame in place (doubles). */
 static inline void process_frame(struct thoreq_ctx *c, double *l, double *r) {
     double dl = *l, dr = *r;
-    double xl = run_cascade(c, 0, dl);
-    double xr = run_cascade(c, 1, dr);
+    v2d x = run_cascade(c, (v2d){dl, dr});
+    double xl = x[0], xr = x[1];
     /* stereowide.eel: m = (L+R)/2, s = (R-L) * width/2, L = m - s, R = m + s */
     double m = (xl + xr) * 0.5;
     double s = (xr - xl) * (THOREQ_STEREO_WIDTH * 0.5);
@@ -254,11 +258,11 @@ static inline void process_frame(struct thoreq_ctx *c, double *l, double *r) {
 }
 
 static void flush_denormals(struct thoreq_ctx *c) {
-    for (int ch = 0; ch < 2; ch++)
-        for (int i = 0; i < THOREQ_NUM_SECTIONS; i++)
-            for (int k = 0; k < 2; k++)
-                if (fabs(c->z[ch][i][k]) < DENORMAL_FLUSH)
-                    c->z[ch][i][k] = 0.0;
+    for (int i = 0; i < THOREQ_NUM_SECTIONS; i++)
+        for (int k = 0; k < 2; k++)
+            for (int ch = 0; ch < 2; ch++)
+                if (fabs(c->z[i][k][ch]) < DENORMAL_FLUSH)
+                    c->z[i][k][ch] = 0.0;
 }
 
 static int32_t thoreq_process(effect_handle_t self, audio_buffer_t *in, audio_buffer_t *out) {

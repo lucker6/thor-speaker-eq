@@ -319,7 +319,7 @@ static void test_silence_flush(void) {
     for (int ch = 0; ch < 2; ch++)
         for (int i = 0; i < THOREQ_NUM_SECTIONS; i++)
             for (int k = 0; k < 2; k++)
-                nonzero += c->z[ch][i][k] != 0.0;
+                nonzero += c->z[i][k][ch] != 0.0;
     CHECK(nonzero == 0, "%d filter states not flushed after 60 s silence", nonzero);
     AELI.release_effect(h);
 }
