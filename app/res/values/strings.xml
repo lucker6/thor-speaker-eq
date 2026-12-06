@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Thor Speaker EQ</string>
+    <string name="tile_label">Speaker EQ</string>
+    <string name="no_root">No root (grant root in KernelSU)</string>
+</resources>

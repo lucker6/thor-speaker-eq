@@ -4,3 +4,5 @@
 *.img
 __pycache__/
 build/
+keys/
+out/

@@ -1,0 +1,117 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    env:
+      NDK_VERSION: 27.3.13750724
+      BUILD_TOOLS_VERSION: 34.0.0
+      PLATFORM: android-34
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check toolchain (preinstalled on the runner image)
+        run: |
+          set -eu
+          NDK="$ANDROID_HOME/ndk/$NDK_VERSION"
+          BT="$ANDROID_HOME/build-tools/$BUILD_TOOLS_VERSION"
+          JAR="$ANDROID_HOME/platforms/$PLATFORM/android.jar"
+          for p in "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android30-clang" \
+                   "$BT/aapt2" "$BT/d8" "$BT/zipalign" "$BT/apksigner" "$JAR"; do
+            test -e "$p" || { echo "missing: $p"; exit 1; }
+          done
+          grep Pkg.Revision "$NDK/source.properties"
+          javac -version
+          {
+            echo "NDK=$NDK"
+            echo "BUILD_TOOLS=$BT"
+            echo "ANDROID_JAR=$JAR"
+          } >> "$GITHUB_ENV"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Generated headers are up to date
+        run: |
+          python -m pip install --quiet numpy==2.3.5 scipy==1.16.3
+          python tools/gen_headers.py --check
+
+      - name: Host tests (gcc)
+        run: |
+          gcc -O2 -std=c11 -Wall -Wextra -Werror -Wshadow -Wconversion -Wno-sign-conversion \
+              -Itests/stubs -Ieffect -Itests tests/host_test.c -lm -o host_test
+          ./host_test
+
+      - name: Build libthoreq.so (arm64, API 30)
+        run: |
+          set -eu
+          mkdir -p out
+          "$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/aarch64-linux-android30-clang" \
+              -O2 -std=c11 -fPIC -shared -fvisibility=hidden \
+              -Wall -Wextra -Werror -Wshadow -Wconversion -Wno-sign-conversion \
+              -Ieffect -Wl,-z,relro,-z,now -Wl,--build-id=sha1 -Wl,-soname,libthoreq.so \
+              -o out/libthoreq.so effect/thor_eq.c -llog -lm
+          RE="$NDK/toolchains/llvm/prebuilt/linux-x86_64/bin/llvm-readelf"
+          "$RE" -h out/libthoreq.so | grep -q "AArch64"
+          NEEDED=$("$RE" -d out/libthoreq.so | grep NEEDED | sed 's/.*\[\(.*\)\]/\1/' | sort | tr '\n' ' ')
+          echo "NEEDED: $NEEDED"
+          for lib in $NEEDED; do
+            case "$lib" in liblog.so|libm.so|libc.so|libdl.so) ;; *) echo "unexpected dependency $lib"; exit 1;; esac
+          done
+          "$RE" --dyn-syms -W out/libthoreq.so | awk '$5=="GLOBAL" && $7!="UND" {print $8}' | sort > exported.txt
+          cat exported.txt
+          grep -qx AELI exported.txt
+          if "$RE" --dyn-syms -W out/libthoreq.so | awk '$4=="FUNC" && $5=="GLOBAL" && $7!="UND"' | grep -q .; then
+            echo "unexpected exported functions"; exit 1
+          fi
+
+      - name: Build quick settings tile APK
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASS: ${{ secrets.KEYSTORE_PASS }}
+        run: |
+          set -eu
+          VERSION_NAME=$(sed -n 's/^version=v//p' module/module.prop)
+          VERSION_CODE=$(sed -n 's/^versionCode=//p' module/module.prop)
+          export VERSION_NAME VERSION_CODE
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.p12"
+            export KEYSTORE="$RUNNER_TEMP/release.p12" KEYSTORE_PASS
+          else
+            echo "::warning::no signing secrets - APK stays unsigned"
+          fi
+          bash tools/build_apk.sh out/thor-speaker-eq-tile.apk
+          rm -f "$RUNNER_TEMP/release.p12"
+
+      - name: Package KernelSU module
+        run: |
+          set -eu
+          for f in module/*.sh; do sh -n "$f"; done
+          python3 -c 'import sys,xml.dom.minidom as m; m.parse(sys.argv[1])' module/audio_effects.xml
+          VERSION=$(sed -n 's/^version=//p' module/module.prop)
+          python3 tools/package_module.py out/libthoreq.so "out/thor-speaker-eq-$VERSION.zip"
+          (cd out && sha256sum ./*.zip ./*.apk | sed 's| \./| |' > SHA256SUMS && cat SHA256SUMS)
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: thor-speaker-eq
+          path: out/
+
+      - name: Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" out/*.zip out/*.apk out/SHA256SUMS \
+              --title "$GITHUB_REF_NAME" --notes-file docs/RELEASE_NOTES.md

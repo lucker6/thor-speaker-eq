@@ -1,13 +1,50 @@
 # thor-speaker-eq
 
-Minimal speaker correction for the AYN Thor (stock Android 13) as a native Android audio
-effect, replacing a JamesDSP setup with the same sound at a fraction of the cost.
+Speaker correction for the **AYN Thor** (stock Android 13, KernelSU / KernelSU-Next) as a
+native Android audio effect. It reproduces a JamesDSP setup (preset "Joeys_Retro_Handhelds")
+without the JamesDSP app, its engine or any background service.
 
-Reproduced JamesDSP chain (preset "Joeys_Retro_Handhelds"):
-1. GraphicEQ (19 nodes) - JamesDSP builds an 8192-tap minimum-phase FIR; here a cascade of
-   10 RBJ biquads (`docs/eq_fit.json`, fitted by `tools/fit_eq.py`, max deviation 0.93 dB
-   from 100 Hz to 16 kHz, RMS 0.17 dB). Biquads are minimum phase, so the phase matches too.
-2. Stereo widener (Liveprog `stereowide.eel`, width 2.0): mid/side matrix.
-3. Post gain +15 dB and JamesDSP's peak limiter (threshold -0.1 dB, release 500 ms).
+## What it does
+| JamesDSP (before) | thor-speaker-eq |
+|---|---|
+| GraphicEQ, 19 nodes, 8192-tap minimum-phase FIR (FFT convolution) | 10 RBJ biquads fitted to the same curve: max 0.6 dB off the JamesDSP curve from 100 Hz to 16 kHz in the host test (fit: 0.93 dB max, 0.17 dB RMS on a dense grid); biquads are minimum phase as well |
+| Liveprog `stereowide.eel`, width 2.0 | same mid/side matrix |
+| Post gain +15 dB, limiter -0.1 dB / 500 ms | same formulas (JamesDSP `dynamic.c`) |
+| Global effect held by the JamesDSP app (foreground service) | **device effect on the built-in speaker** declared in `audio_effects.xml`: Android attaches it itself, once on the speaker mix; headphones, USB and Bluetooth stay untouched |
 
-Status: step 1 (curve fit) done. Planned: effect library + KernelSU module + quick settings tile.
+Processing runs in double precision inside the audio HAL. No app runs; the quick settings tile
+is only started while the panel is open.
+
+## Install
+1. Turn off JamesDSP in ThorTune (or anything else that mounts JamesDSP into
+   `/vendor/lib64/soundfx`), otherwise it replaces this module's files after boot.
+2. Install `thor-speaker-eq-*.zip` in the KernelSU manager and reboot.
+3. Optional: install `thor-speaker-eq-tile.apk`, add the "Speaker EQ" tile and grant root to
+   "Thor Speaker EQ" in KernelSU when asked.
+
+Switch: tile, the module's action button, or
+`su -c setprop persist.vendor.audio.thoreq.enable 0|1` (persists across reboots; takes effect
+within about 70 ms, with a 20 ms cross-fade).
+
+Uninstall: remove the module and reboot (all mounts are made at boot and vanish).
+
+## How it is mounted
+KernelSU-Next 3.x mounts module `system/` trees only with a metamodule, so `post-fs-data.sh`
+does it itself before the audio HAL starts: a tmpfs copy of `/vendor/lib64/soundfx` plus
+`libthoreq.so` (~1.8 MB RAM) and a bind mount of `audio_effects.xml` (the stock file plus one
+library, one effect and a `<deviceEffects>` entry for `AUDIO_DEVICE_OUT_SPEAKER`).
+Nothing is written to any partition.
+
+## Limits
+- Streams that bypass the Android mixer (AAudio MMAP, compressed offload) get no effects;
+  this was the same with JamesDSP.
+
+## Repository
+- `tools/fit_eq.py` - biquad fit of the GraphicEQ curve (`docs/eq_fit.json`)
+- `tools/gen_headers.py` - generates `effect/thoreq_params.h` and `tests/expected.h`
+- `effect/` - the effect library (C, NDK, arm64)
+- `tests/host_test.c` - frequency response, limiter, widener, switch, formats, denormals
+- `module/` - KernelSU module, `app/` - quick settings tile (built without Gradle)
+
+License: GPL-3.0-or-later. `effect/effect_api.h` reproduces Android audio effect ABI
+definitions (AOSP, Apache-2.0).
