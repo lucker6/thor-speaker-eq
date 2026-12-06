@@ -1,8 +1,8 @@
 # thor-speaker-eq
 
 Speaker correction for the **AYN Thor** (stock Android 13, KernelSU / KernelSU-Next) as a
-native Android audio effect. It reproduces a JamesDSP setup (preset "Joeys_Retro_Handhelds")
-without the JamesDSP app, its engine or any background service.
+native Android audio effect. It reproduces the recommended Thor speaker preset by
+[Joey's Retro Handhelds](#credits) without the JamesDSP app, its engine or any background service.
 
 ## What it does
 | JamesDSP (before) | thor-speaker-eq |
@@ -61,6 +61,13 @@ Nothing is written to any partition.
 - `tests/host_test.c` - frequency response, limiter, widener, switch, formats, denormals
 - `module/` - KernelSU module, `app/` - quick settings tiles "Speaker EQ" and "Saturation"
   (built without Gradle)
+
+## Credits
+- **Speaker tuning: [Joey's Retro Handhelds](https://www.youtube.com/@JoeysRetroHandhelds).** The
+  EQ curve (19 nodes), stereo width, output gain and limiter settings are his recommended AYN Thor
+  speaker preset ("Joeys_Retro_Handhelds") from the
+  [AYN Thor Setup Guide, "JamesDSP – Improve the sound!"](https://www.joeysretrohandhelds.com/guides/ayn-thor-setup-guide/#jamesdsp-improve-the-sound).
+  This project only turns that preset into a native effect; the sound design is his.
 
 License: GPL-3.0-or-later. `effect/effect_api.h` reproduces Android audio effect ABI
 definitions (AOSP, Apache-2.0).
