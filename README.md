@@ -27,8 +27,13 @@ is only started while the panel is open.
 1. Turn off JamesDSP in ThorTune (or anything else that mounts JamesDSP into
    `/vendor/lib64/soundfx`), otherwise it replaces this module's files after boot.
 2. Install `thor-speaker-eq-*.zip` in the KernelSU manager and reboot.
-3. Optional: install `thor-speaker-eq-tile.apk`, add the "Speaker EQ" tile and grant root to
-   "Thor Speaker EQ" in KernelSU when asked.
+3. Optional: install `thor-speaker-eq-tile.apk` ("Thor Tiles"), add the "Speaker EQ" tile and
+   grant root to "Thor Tiles" in KernelSU when asked.
+
+The same APK has a second tile, "Saturation", for the display colour saturation of the
+[`thor-tuner`](https://github.com/lucker6/ayn-thor-gki/tree/main/companion/thor-tuner) module
+(v0.3.1+, `DISPLAY_SATURATION` in `/data/adb/thor-tuner.conf`): on = configured value (shown in
+percent), off = stock 100 %; the choice survives reboots. It replaces the ThorTune app.
 
 Switch: tile, the module's action button, or
 `su -c setprop persist.vendor.audio.thoreq.enable 0|1` (persists across reboots; takes effect
@@ -54,7 +59,8 @@ Nothing is written to any partition.
 - `tools/gen_headers.py` - generates `effect/thoreq_params.h` and `tests/expected.h`
 - `effect/` - the effect library (C, NDK, arm64)
 - `tests/host_test.c` - frequency response, limiter, widener, switch, formats, denormals
-- `module/` - KernelSU module, `app/` - quick settings tile (built without Gradle)
+- `module/` - KernelSU module, `app/` - quick settings tiles "Speaker EQ" and "Saturation"
+  (built without Gradle)
 
 License: GPL-3.0-or-later. `effect/effect_api.h` reproduces Android audio effect ABI
 definitions (AOSP, Apache-2.0).

@@ -6,10 +6,6 @@ import android.os.Looper;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
 
-import java.io.BufferedReader;
-import java.io.InputStreamReader;
-import java.util.concurrent.TimeUnit;
-
 /**
  * Quick settings tile for the thor-speaker-eq KernelSU module.
  *
@@ -37,14 +33,14 @@ public class EqTileService extends TileService {
     @Override
     public void onClick() {
         new Thread(() -> {
-            String cur = su("getprop " + PROP);
+            String cur = Root.su("getprop " + PROP);
             if (cur == null) {
                 main.post(() -> render(prefs().getBoolean(KEY_ON, true), false));
                 return;
             }
             boolean on = !"0".equals(cur.trim());
             boolean next = !on;
-            boolean ok = su("setprop " + PROP + " " + (next ? "1" : "0")) != null;
+            boolean ok = Root.su("setprop " + PROP + " " + (next ? "1" : "0")) != null;
             boolean state = ok ? next : on;
             prefs().edit().putBoolean(KEY_ON, state).apply();
             main.post(() -> render(state, ok));
@@ -53,7 +49,7 @@ public class EqTileService extends TileService {
 
     private void refreshFromSystem() {
         new Thread(() -> {
-            String cur = su("getprop " + PROP);
+            String cur = Root.su("getprop " + PROP);
             boolean ok = cur != null;
             boolean on = !ok || !"0".equals(cur.trim());
             if (ok) {
@@ -75,30 +71,5 @@ public class EqTileService extends TileService {
 
     private SharedPreferences prefs() {
         return getSharedPreferences(PREFS, MODE_PRIVATE);
-    }
-
-    /** Runs a command via su; returns stdout, or null on failure. */
-    private static String su(String cmd) {
-        Process p = null;
-        try {
-            p = new ProcessBuilder("su", "-c", cmd).redirectErrorStream(true).start();
-            StringBuilder out = new StringBuilder();
-            try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
-                String line;
-                while ((line = r.readLine()) != null) {
-                    out.append(line).append('\n');
-                }
-            }
-            if (!p.waitFor(5, TimeUnit.SECONDS) || p.exitValue() != 0) {
-                return null;
-            }
-            return out.toString();
-        } catch (Exception e) {
-            return null;
-        } finally {
-            if (p != null) {
-                p.destroy();
-            }
-        }
     }
 }

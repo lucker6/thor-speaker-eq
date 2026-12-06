@@ -1,6 +1,7 @@
 Files:
 - `thor-speaker-eq-*.zip` - KernelSU module (install in the KernelSU / KernelSU-Next manager, reboot)
-- `thor-speaker-eq-tile.apk` - optional quick settings tile (grant root to it in KernelSU)
+- `thor-speaker-eq-tile.apk` - optional quick settings tiles "Speaker EQ" and "Saturation"
+  (app "Thor Tiles"; grant root to it in KernelSU; "Saturation" needs thor-tuner v0.3.1+)
 - `SHA256SUMS`
 
 Before installing: turn off JamesDSP in ThorTune (or any other tool that mounts JamesDSP),

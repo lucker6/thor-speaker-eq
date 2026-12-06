@@ -1,6 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Thor Speaker EQ</string>
+    <string name="app_name">Thor Tiles</string>
     <string name="tile_label">Speaker EQ</string>
     <string name="no_root">No root (grant root in KernelSU)</string>
+    <string name="saturation_label">Saturation</string>
+    <string name="saturation_stock">100 % (stock)</string>
+    <string name="saturation_unconfigured">Set DISPLAY_SATURATION in thor-tuner.conf</string>
+    <string name="saturation_error">Needs thor-tuner v0.3.1+ and root</string>
 </resources>
