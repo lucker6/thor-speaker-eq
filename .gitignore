@@ -1,0 +1,6 @@
+*.apk
+*.so
+*.zip
+*.img
+__pycache__/
+build/
