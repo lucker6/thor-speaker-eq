@@ -10,7 +10,7 @@ without the JamesDSP app, its engine or any background service.
 | GraphicEQ, 19 nodes, 8192-tap minimum-phase FIR (FFT convolution) | 10 RBJ biquads fitted to the same curve: max 0.6 dB off the JamesDSP curve from 100 Hz to 16 kHz in the host test (fit: 0.93 dB max, 0.17 dB RMS on a dense grid); biquads are minimum phase as well |
 | Liveprog `stereowide.eel`, width 2.0 | same mid/side matrix |
 | Post gain +15 dB, limiter -0.1 dB / 500 ms | same formulas (JamesDSP `dynamic.c`) |
-| Global effect held by the JamesDSP app (foreground service) | **device effect on the built-in speaker** declared in `audio_effects.xml`: Android attaches it itself, once on the speaker mix; headphones, USB and Bluetooth stay untouched |
+| Global effect held by the JamesDSP app (foreground service) | declared in `audio_effects.xml` as a device effect for the built-in speaker; audioserver creates and attaches it itself, no app involved. The AYN stock audioserver runs it as a global (session 0) effect that follows the active music output, so the effect also checks the output device (`EFFECT_CMD_SET_DEVICE`) and processes only on the built-in speaker; headphones, USB, Bluetooth and HDMI pass through bit-exact |
 
 Processing runs in double precision inside the audio HAL. No app runs; the quick settings tile
 is only started while the panel is open.
@@ -38,6 +38,8 @@ Nothing is written to any partition.
 ## Limits
 - Streams that bypass the Android mixer (AAudio MMAP, compressed offload) get no effects;
   this was the same with JamesDSP.
+- As a global effect it sits on one output thread at a time (the one playing music), like
+  JamesDSP did.
 
 ## Repository
 - `tools/fit_eq.py` - biquad fit of the GraphicEQ curve (`docs/eq_fit.json`)

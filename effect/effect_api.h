@@ -113,6 +113,12 @@ typedef struct effect_param_s {
 /* audio_effect-base.h */
 #define EFFECT_FLAG_TYPE_POST_PROC 4u
 #define EFFECT_FLAG_INSERT_LAST 16u
+#define EFFECT_FLAG_DEVICE_IND 512u /* 1 << EFFECT_FLAG_DEVICE_SHIFT (9) */
+
+/* audio-hal-enums.h (android-13.0.0_r75) */
+#define AUDIO_DEVICE_BIT_IN 0x80000000u
+#define AUDIO_DEVICE_OUT_SPEAKER 0x2u
+#define AUDIO_DEVICE_OUT_SPEAKER_SAFE 0x400000u
 #define EFFECT_BUFFER_ACCESS_WRITE 0
 #define EFFECT_BUFFER_ACCESS_READ 1
 #define EFFECT_BUFFER_ACCESS_ACCUMULATE 2

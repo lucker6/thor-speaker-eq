@@ -6,8 +6,12 @@
  *   -> mid/side stereo widener (Liveprog stereowide.eel, width 2.0)
  *   -> post gain +15 dB -> JamesDSP peak limiter (-0.1 dB, 500 ms release)
  *
- * Applied as a device effect on AUDIO_DEVICE_OUT_SPEAKER (audio_effects.xml),
- * so it runs once on the speaker mix and never on headphones/Bluetooth.
+ * Declared as a device effect on AUDIO_DEVICE_OUT_SPEAKER (audio_effects.xml).
+ * The AYN stock audioserver turns it into a global (session 0) effect that
+ * follows the active music output, so the effect also gates itself on the
+ * output device (EFFECT_FLAG_DEVICE_IND / EFFECT_CMD_SET_DEVICE): it only
+ * processes when the output is the built-in speaker and passes everything
+ * else (headphones, USB, Bluetooth, HDMI) through untouched.
  *
  * Runtime switch: system property persist.vendor.audio.thoreq.enable
  * ("0" = bypass, anything else or unset = on). It is read lock-free at most
@@ -60,7 +64,7 @@ static const effect_descriptor_t kDescriptor = {
     .type = {0xd8ab6734, 0x4780, 0x463e, 0x8ca2, {0xe9, 0xd9, 0xea, 0xb4, 0x8c, 0x68}},
     .uuid = {0xa02b4c79, 0x197e, 0x4a65, 0xad91, {0x46, 0xaf, 0x64, 0x28, 0x89, 0xd9}},
     .apiVersion = EFFECT_CONTROL_API_VERSION,
-    .flags = EFFECT_FLAG_TYPE_POST_PROC | EFFECT_FLAG_INSERT_LAST,
+    .flags = EFFECT_FLAG_TYPE_POST_PROC | EFFECT_FLAG_INSERT_LAST | EFFECT_FLAG_DEVICE_IND,
     .cpuLoad = 5,     /* units of 0.1 MIPS, rough estimate */
     .memoryUsage = 1, /* KB */
     .name = "Thor Speaker EQ",
@@ -77,6 +81,7 @@ struct thoreq_ctx {
     bool configured;
     bool enabled;   /* EFFECT_CMD_ENABLE/DISABLE */
     bool user_on;   /* property state */
+    bool on_speaker; /* last EFFECT_CMD_SET_DEVICE was the built-in speaker */
     struct biquad bq[THOREQ_NUM_SECTIONS];
     double z[2][THOREQ_NUM_SECTIONS][2]; /* transposed DF2 state per channel */
     double post_gain;
@@ -266,7 +271,7 @@ static int32_t thoreq_process(effect_handle_t self, audio_buffer_t *in, audio_bu
     bool is_float = c->config.inputCfg.format == AUDIO_FORMAT_PCM_FLOAT;
 
     poll_property(c, n);
-    bool target_on = c->enabled && c->user_on;
+    bool target_on = c->enabled && c->user_on && c->on_speaker;
     bool active = target_on || c->mix > 0.0;
 
     if (!active) {
@@ -355,6 +360,12 @@ static int reply_int(uint32_t *replySize, void *pReplyData, int32_t value) {
     return 0;
 }
 
+/* True if the output goes only to the built-in speaker. */
+static bool speaker_only(uint32_t dev) {
+    const uint32_t spk = AUDIO_DEVICE_OUT_SPEAKER | AUDIO_DEVICE_OUT_SPEAKER_SAFE;
+    return (dev & AUDIO_DEVICE_BIT_IN) == 0 && (dev & spk) != 0 && (dev & ~spk) == 0;
+}
+
 static int32_t thoreq_command(effect_handle_t self, uint32_t cmd, uint32_t cmdSize, void *pCmd,
                               uint32_t *replySize, void *pReply) {
     struct thoreq_ctx *c = (struct thoreq_ctx *)self;
@@ -417,7 +428,17 @@ static int32_t thoreq_command(effect_handle_t self, uint32_t cmd, uint32_t cmdSi
     }
     case EFFECT_CMD_SET_PARAM:
         return reply_int(replySize, pReply, -EINVAL);
-    case EFFECT_CMD_SET_DEVICE:
+    case EFFECT_CMD_SET_DEVICE: {
+        if (pCmd == NULL || cmdSize < sizeof(uint32_t))
+            return -EINVAL;
+        uint32_t dev;
+        memcpy(&dev, pCmd, sizeof(dev));
+        bool spk = speaker_only(dev);
+        if (spk != c->on_speaker)
+            ALOGI("output device 0x%x: %s", dev, spk ? "speaker, active" : "not speaker, bypass");
+        c->on_speaker = spk;
+        return 0;
+    }
     case EFFECT_CMD_SET_AUDIO_MODE:
     case EFFECT_CMD_SET_INPUT_DEVICE:
     case EFFECT_CMD_SET_AUDIO_SOURCE:
@@ -459,6 +480,7 @@ static int32_t lib_create(const effect_uuid_t *uuid, int32_t session, int32_t io
         return -ENOMEM;
     c->itfe = &kInterface;
     c->user_on = true;
+    c->on_speaker = true; /* until the framework tells otherwise */
     c->frames_since_find = (size_t)-1 / 2; /* look up the property on the first call */
     *handle = (effect_handle_t)c;
     ALOGI("created (session %d, io %d)", session, io);

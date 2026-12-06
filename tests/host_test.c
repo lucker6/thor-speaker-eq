@@ -81,6 +81,7 @@ static void test_library(void) {
     effect_descriptor_t d;
     CHECK(AELI.get_descriptor(&kImpl, &d) == 0, "get_descriptor");
     CHECK((d.flags & 7u) == EFFECT_FLAG_TYPE_POST_PROC, "post proc type");
+    CHECK((d.flags & 0xe00u) == EFFECT_FLAG_DEVICE_IND, "device indication flag");
     effect_uuid_t other = kImpl;
     other.timeLow ^= 1;
     effect_handle_t h = NULL;
@@ -219,6 +220,51 @@ static void test_property_and_bypass(void) {
     stub_prop.exists = 0;
 }
 
+static void set_device(effect_handle_t h, uint32_t dev) {
+    int32_t reply = 0;
+    uint32_t rs = sizeof(reply);
+    CHECK((*h)->command(h, EFFECT_CMD_SET_DEVICE, sizeof(dev), &dev, &rs, &reply) == 0,
+          "set_device 0x%x", dev);
+}
+
+/* run 100 ms of a sine; returns 1 if output == input bit-exactly in the last block */
+static int passes_through(effect_handle_t h) {
+    enum { B = 480 };
+    float buf[2 * B], ref[2 * B];
+    int same = 0;
+    for (int blk = 0; blk < 10; blk++) {
+        for (int i = 0; i < 2 * B; i++)
+            ref[i] = buf[i] = (float)(0.3 * sin(0.01 * (blk * 2 * B + i)));
+        audio_buffer_t ab = {.frameCount = B, .f32 = buf};
+        (*h)->process(h, &ab, &ab);
+        same = memcmp(buf, ref, sizeof(buf)) == 0;
+    }
+    return same;
+}
+
+static void test_device_gate(void) {
+    effect_handle_t h = make(48000, AUDIO_FORMAT_PCM_FLOAT, EFFECT_BUFFER_ACCESS_WRITE);
+    struct thoreq_ctx *c = (struct thoreq_ctx *)h;
+    CHECK(!passes_through(h) && c->mix == 1.0, "default (before SET_DEVICE) must process");
+    const uint32_t bypass_devs[] = {0x4u /* wired headset */, 0x8u /* headphone */,
+                                    0x80u /* BT A2DP */, 0x4000u /* USB device */,
+                                    0x2u | 0x4u /* speaker + headset */};
+    for (size_t k = 0; k < sizeof(bypass_devs) / sizeof(bypass_devs[0]); k++) {
+        set_device(h, AUDIO_DEVICE_OUT_SPEAKER);
+        CHECK(!passes_through(h), "speaker must process");
+        set_device(h, bypass_devs[k]);
+        CHECK(passes_through(h) && c->mix == 0.0, "device 0x%x must pass through bit-exact",
+              bypass_devs[k]);
+    }
+    set_device(h, AUDIO_DEVICE_OUT_SPEAKER_SAFE);
+    CHECK(!passes_through(h), "speaker_safe must process");
+    set_device(h, AUDIO_DEVICE_OUT_SPEAKER | AUDIO_DEVICE_OUT_SPEAKER_SAFE);
+    CHECK(!passes_through(h), "speaker|speaker_safe must process");
+    CHECK((*h)->command(h, EFFECT_CMD_SET_DEVICE, 0, NULL, NULL, NULL) == -EINVAL,
+          "SET_DEVICE without data must fail");
+    AELI.release_effect(h);
+}
+
 static void test_int16_and_accumulate(void) {
     effect_handle_t hf = make(48000, AUDIO_FORMAT_PCM_FLOAT, EFFECT_BUFFER_ACCESS_WRITE);
     effect_handle_t hi = make(48000, AUDIO_FORMAT_PCM_16_BIT, EFFECT_BUFFER_ACCESS_WRITE);
@@ -286,6 +332,7 @@ int main(void) {
     test_widener();
     test_limiter();
     test_property_and_bypass();
+    test_device_gate();
     test_int16_and_accumulate();
     test_silence_flush();
     printf(failures ? "%d FAILURES\n" : "all tests passed\n", failures);
