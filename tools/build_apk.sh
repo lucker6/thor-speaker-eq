@@ -25,6 +25,7 @@ mapfile -t CLS < <(find "$W/classes" -name '*.class' | sort)
 if [ -n "${KEYSTORE:-}" ]; then
     "$BUILD_TOOLS/apksigner" sign --ks "$KEYSTORE" --ks-type PKCS12 --ks-pass env:KEYSTORE_PASS \
         --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true \
+        --v4-signing-enabled false \
         --out "$OUT" "$W/aligned.apk"
     "$BUILD_TOOLS/apksigner" verify --print-certs "$OUT" | head -n 3
 else
