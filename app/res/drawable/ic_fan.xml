@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fan: hub with three blades -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,10A2,2 0 1,1 12,14A2,2 0 1,1 12,10Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M12,10C10,8 10,3 13,2.5C16,2 15.5,7 13.5,10.2Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M13.8,13C16.5,12.3 20.8,14.8 19.7,17.6C18.6,20.4 14.3,17.6 13,14.4Z" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M10.2,13C9.5,15.7 5.3,18.3 3.4,16C1.5,13.7 6,11.4 9.4,11.6Z" />
+</vector>

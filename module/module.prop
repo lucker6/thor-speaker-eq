@@ -1,6 +1,6 @@
 id=thor-speaker-eq
 name=Thor Speaker EQ
-version=v0.2.0
-versionCode=4
+version=v0.2.1
+versionCode=5
 author=lucker6
 description=Speaker correction for the AYN Thor as a native audio effect on the built-in speaker only (fit of the JamesDSP preset Joeys_Retro_Handhelds: GraphicEQ, stereo widener, +15 dB, limiter). No app or service runs. Action button / quick settings tile switch it on and off.

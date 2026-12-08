@@ -35,6 +35,13 @@ The same APK has a second tile, "Saturation", for the display colour saturation 
 (v0.3.1+, `DISPLAY_SATURATION` in `/data/adb/thor-tuner.conf`): on = configured value (shown in
 percent), off = stock 100 %; the choice survives reboots. It replaces the ThorTune app.
 
+Two more tiles control `thor-tuner` v0.3.4+ features (measured on the Thor, see its FINDINGS.md):
+- "Fan curve": on = the module's fan controller (off below 48 C, measured levels up to 100 %),
+  off = AYN's fan control (AYN's fan tile and fan settings only work while this is off).
+- "Efficiency": each tap cycles off -> "Efficient" (CPU 2.32/2.84 GHz, GPU 550 MHz, ~80-90 % of
+  the performance) -> "Max efficiency" (CPU 1.92/2.09 GHz, GPU 401 MHz, best performance per
+  watt) -> off. Works on top of AYN's performance mode (only lowers its limits).
+
 Switch: tile, the module's action button, or
 `su -c setprop persist.vendor.audio.thoreq.enable 0|1` (persists across reboots; takes effect
 within about 70 ms, with a 20 ms cross-fade).
@@ -59,7 +66,8 @@ Nothing is written to any partition.
 - `tools/gen_headers.py` - generates `effect/thoreq_params.h` and `tests/expected.h`
 - `effect/` - the effect library (C, NDK, arm64)
 - `tests/host_test.c` - frequency response, limiter, widener, switch, formats, denormals
-- `module/` - KernelSU module, `app/` - quick settings tiles "Speaker EQ" and "Saturation"
+- `module/` - KernelSU module, `app/` - quick settings tiles "Speaker EQ", "Saturation",
+  "Fan curve" and "Efficiency"
   (built without Gradle)
 
 ## Credits

@@ -7,4 +7,14 @@
     <string name="saturation_stock">100 % (stock)</string>
     <string name="saturation_unconfigured">Set DISPLAY_SATURATION in thor-tuner.conf</string>
     <string name="saturation_error">Needs thor-tuner v0.3.1+ and root</string>
+    <string name="fan_label">Fan curve</string>
+    <string name="fan_on">Thor curve</string>
+    <string name="fan_off">AYN control</string>
+    <string name="fan_unconfigured">Set FAN_CURVE in thor-tuner.conf</string>
+    <string name="efficiency_label">Efficiency</string>
+    <string name="efficiency_off">Off (AYN mode limits)</string>
+    <string name="efficiency_eco">Efficient · GPU 550</string>
+    <string name="efficiency_max">Max efficiency · GPU 401</string>
+    <string name="efficiency_unconfigured">Set EFFICIENCY_* in thor-tuner.conf</string>
+    <string name="tuner_error">Needs thor-tuner v0.3.4+ and root</string>
 </resources>
