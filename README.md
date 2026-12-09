@@ -52,7 +52,7 @@ mounts are made at boot and vanish.
 |---|---|
 | GraphicEQ, 19 nodes, 8192-tap minimum-phase FIR (FFT convolution) | 10 RBJ biquads fitted to the same curve: max 0.6 dB off the JamesDSP curve from 100 Hz to 16 kHz in the host test (fit: 0.93 dB max, 0.17 dB RMS on a dense grid); biquads are minimum phase as well |
 | Liveprog `stereowide.eel`, width 2.0 | same mid/side matrix |
-| Post gain +15 dB, limiter -0.1 dB / 500 ms | same formulas (JamesDSP `dynamic.c`) |
+| Post gain +15 dB, limiter -0.1 dB / 500 ms | same formulas (JamesDSP `dynamic.c`); release 60 ms instead of 500 ms (won a blind listening test on the Thor speakers, 2026-12-09); `setprop persist.vendor.audio.thoreq.limiter_release_ms 500` restores the preset value |
 | Global effect held by the JamesDSP app (foreground service) | declared in `audio_effects.xml` as a device effect for the built-in speaker; audioserver creates and attaches it itself, no app involved. The AYN stock audioserver runs it as a global (session 0) effect that follows the active music output, so the effect also checks the output device (`EFFECT_CMD_SET_DEVICE`) and processes only on the built-in speaker; headphones, USB, Bluetooth and HDMI pass through bit-exact |
 
 Processing runs in double precision inside the audio HAL.

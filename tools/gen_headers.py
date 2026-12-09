@@ -19,7 +19,9 @@ KIND = {"peak": "BQ_PEAK", "lowshelf": "BQ_LOWSHELF", "highshelf": "BQ_HIGHSHELF
 # JamesDSP preset "Joeys_Retro_Handhelds" (dsp_output_control.xml, stereowide.eel)
 POST_GAIN_DB = 15.0
 LIMITER_THRESHOLD_DB = -0.1
-LIMITER_RELEASE_MS = 500.0
+# Limiter release: the preset's 500 ms lost a blind listening test against 60 ms (ItsRetroPup's
+# value) on the Thor speakers (2026-12-09), so 60 ms is the default.
+LIMITER_RELEASE_MS = 60.0
 STEREO_WIDTH = 2.0
 
 

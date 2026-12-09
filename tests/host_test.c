@@ -240,11 +240,12 @@ static void test_release_override(void) {
     struct thoreq_ctx *c = (struct thoreq_ctx *)h;
     double def = c->lim_rel_coef;
     stub_prop2.exists = 1;
-    strcpy(stub_prop2.value, "60");
+    CHECK(c->release_ms == 60.0, "default release %f ms, want 60", c->release_ms);
+    strcpy(stub_prop2.value, "500");
     stub_prop2.serial += 2;
     run_blocks(h, 150); /* > 1 s lookup interval */
-    CHECK(c->release_ms == 60.0, "release %f ms, want 60", c->release_ms);
-    CHECK(fabs(c->lim_rel_coef - exp(-1000.0 / (60.0 * 48000.0))) < 1e-15, "coef for 60 ms");
+    CHECK(c->release_ms == 500.0, "release %f ms, want 500", c->release_ms);
+    CHECK(fabs(c->lim_rel_coef - exp(-1000.0 / (500.0 * 48000.0))) < 1e-15, "coef for 500 ms");
     strcpy(stub_prop2.value, "abc"); /* invalid -> default */
     stub_prop2.serial += 2;
     run_blocks(h, 10);

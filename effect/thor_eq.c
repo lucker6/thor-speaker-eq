@@ -4,7 +4,7 @@
  * Chain (same order as JamesDSP's JamesDSPProcess()):
  *   10 RBJ biquads (fit of the JamesDSP GraphicEQ preset)
  *   -> mid/side stereo widener (Liveprog stereowide.eel, width 2.0)
- *   -> post gain +15 dB -> JamesDSP peak limiter (-0.1 dB, 500 ms release)
+ *   -> post gain +15 dB -> JamesDSP peak limiter (-0.1 dB, 60 ms release)
  *
  * Declared as a device effect on AUDIO_DEVICE_OUT_SPEAKER (audio_effects.xml).
  * The AYN stock audioserver turns it into a global (session 0) effect that
@@ -16,8 +16,9 @@
  * Runtime switch: system property persist.vendor.audio.thoreq.enable
  * ("0" = bypass, anything else or unset = on). It is read lock-free at most
  * every 50 ms of audio; changes cross-fade over 20 ms.
- * Listening test: persist.vendor.audio.thoreq.limiter_release_ms (1-5000) overrides the
- * limiter release (default 500 ms); unset or invalid = default.
+ * Optional override: persist.vendor.audio.thoreq.limiter_release_ms (1-5000) sets the
+ * limiter release (default 60 ms, chosen in a blind test against the preset's 500 ms);
+ * unset or invalid = default.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
