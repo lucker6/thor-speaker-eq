@@ -6,13 +6,11 @@ import android.os.Parcel;
 /**
  * AYN's stock root service "PServerBinder" (/system/bin/pservice, runs as root on every AYN Thor
  * firmware, also without KernelSU). Transaction 0 takes a string array {command, capture}: with
- * capture "1" the command's output comes back as a byte array, with "0" nothing is returned.
- * No exit code is returned, so exec() appends one. AYN's binder checks no caller: every app on
+ * capture "1" the first line of the command's output comes back as a byte array, with "0"
+ * nothing is returned. No exit code is returned, so exec() adds one (see there). AYN's binder checks no caller: every app on
  * the device can use it; this app only runs the fixed thor-tuner / EQ commands.
  */
 final class PServer {
-    private static final String RC = "__thor_rc=";
-
     private PServer() {
     }
 
@@ -31,18 +29,23 @@ final class PServer {
         }
     }
 
-    /** Runs a command as root; returns its output (stdout + stderr) if it exited with 0, else null. */
+    /**
+     * Runs a command as root; returns its output (stdout + stderr) if it exited with 0, else null.
+     * PServer returns only the first line of the output, so the shell packs exit code and output
+     * into one line: "<rc>\036<output with newlines as \037>".
+     */
     static String exec(String cmd) {
-        byte[] raw = transact("(" + cmd + ") 2>&1; echo " + RC + "$?", "1");
+        byte[] raw = transact("o=$( (" + cmd + ") 2>&1 ); printf '%s\\036%s\\n' \"$?\" "
+                + "\"$(printf %s \"$o\" | tr '\\n' '\\037')\"", "1");
         if (raw == null) {
             return null;
         }
-        String out = new String(raw, java.nio.charset.StandardCharsets.UTF_8);
-        int i = out.lastIndexOf(RC);
-        if (i < 0 || !out.substring(i + RC.length()).trim().equals("0")) {
+        String line = new String(raw, java.nio.charset.StandardCharsets.UTF_8);
+        int sep = line.indexOf('\036');
+        if (sep < 0 || !line.substring(0, sep).trim().equals("0")) {
             return null;
         }
-        return out.substring(0, i);
+        return line.substring(sep + 1).replace('\037', '\n').trim() + "\n";
     }
 
     /** Starts a command as root without waiting for it (output discarded); false if unavailable. */
