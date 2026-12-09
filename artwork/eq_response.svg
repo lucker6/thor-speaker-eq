@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 420" role="img" aria-label="Speaker EQ: JamesDSP target curve and the fitted biquad cascade">
+<style>
+  text { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .bg { fill: #ffffff; stroke: rgba(11,11,11,0.10); }
+  .ink { fill: #191919; } .ink2 { fill: #666666; }
+  .axis { stroke: #c2c2c2; } .grid { stroke: #e7e7e7; }
+  .a { stroke: #2f6fed; fill: none; } .af { fill: #2f6fed; }
+  .b { stroke: #f47230; fill: none; } .bf { fill: #f47230; }
+  @media (prefers-color-scheme: dark) {
+    .bg { fill: #191919; stroke: rgba(255,255,255,0.10); }
+    .ink { fill: #efefef; } .ink2 { fill: #9c9c9c; }
+    .axis { stroke: #474747; } .grid { stroke: #303030; }
+    .a { stroke: #4d86f5; } .af { fill: #4d86f5; }
+    .b { stroke: #e76624; } .bf { fill: #e76624; }
+  }
+</style>
+<rect class="bg" x="0.5" y="0.5" width="999" height="419" rx="10"/>
+<text class="ink" x="32.0" y="42.0" font-size="19" text-anchor="start" font-weight="600">Speaker EQ: JamesDSP curve vs. this effect</text>
+<text class="ink2" x="32.0" y="66.0" font-size="14" text-anchor="start">Joey's Retro Handhelds preset, before the +15 dB output gain. 10 biquads, at most 0.6 dB off from 100 Hz to 16 kHz (host test, 48 kHz).</text>
+<rect class="af" x="32" y="80" width="12" height="12" rx="2"/>
+<text class="ink2" x="50.0" y="91.0" font-size="13" text-anchor="start">JamesDSP GraphicEQ (target)</text>
+<rect class="bf" x="270" y="80" width="12" height="12" rx="2"/>
+<text class="ink2" x="288.0" y="91.0" font-size="13" text-anchor="start">thor-speaker-eq (fitted cascade)</text>
+<line class="grid" x1="90" x2="960" y1="112.0" y2="112.0"/>
+<text class="ink2" x="80.0" y="117.0" font-size="12" text-anchor="end">5 dB</text>
+<line class="grid" x1="90" x2="960" y1="144.2" y2="144.2"/>
+<text class="ink2" x="80.0" y="149.2" font-size="12" text-anchor="end">0 dB</text>
+<line class="grid" x1="90" x2="960" y1="176.5" y2="176.5"/>
+<text class="ink2" x="80.0" y="181.5" font-size="12" text-anchor="end">-5 dB</text>
+<line class="grid" x1="90" x2="960" y1="208.8" y2="208.8"/>
+<text class="ink2" x="80.0" y="213.8" font-size="12" text-anchor="end">-10 dB</text>
+<line class="grid" x1="90" x2="960" y1="241.0" y2="241.0"/>
+<text class="ink2" x="80.0" y="246.0" font-size="12" text-anchor="end">-15 dB</text>
+<line class="grid" x1="90" x2="960" y1="273.2" y2="273.2"/>
+<text class="ink2" x="80.0" y="278.2" font-size="12" text-anchor="end">-20 dB</text>
+<line class="grid" x1="90" x2="960" y1="305.5" y2="305.5"/>
+<text class="ink2" x="80.0" y="310.5" font-size="12" text-anchor="end">-25 dB</text>
+<line class="grid" x1="90" x2="960" y1="337.8" y2="337.8"/>
+<text class="ink2" x="80.0" y="342.8" font-size="12" text-anchor="end">-30 dB</text>
+<line class="grid" x1="90" x2="960" y1="370.0" y2="370.0"/>
+<text class="ink2" x="80.0" y="375.0" font-size="12" text-anchor="end">-35 dB</text>
+<line class="grid" x1="159.5" x2="159.5" y1="112" y2="370"/>
+<text class="ink2" x="159.5" y="390.0" font-size="12" text-anchor="middle">50 Hz</text>
+<line class="grid" x1="253.7" x2="253.7" y1="112" y2="370"/>
+<text class="ink2" x="253.7" y="390.0" font-size="12" text-anchor="middle">100 Hz</text>
+<line class="grid" x1="348.0" x2="348.0" y1="112" y2="370"/>
+<text class="ink2" x="348.0" y="390.0" font-size="12" text-anchor="middle">200 Hz</text>
+<line class="grid" x1="472.6" x2="472.6" y1="112" y2="370"/>
+<text class="ink2" x="472.6" y="390.0" font-size="12" text-anchor="middle">500 Hz</text>
+<line class="grid" x1="566.9" x2="566.9" y1="112" y2="370"/>
+<text class="ink2" x="566.9" y="390.0" font-size="12" text-anchor="middle">1k Hz</text>
+<line class="grid" x1="661.2" x2="661.2" y1="112" y2="370"/>
+<text class="ink2" x="661.2" y="390.0" font-size="12" text-anchor="middle">2k Hz</text>
+<line class="grid" x1="785.8" x2="785.8" y1="112" y2="370"/>
+<text class="ink2" x="785.8" y="390.0" font-size="12" text-anchor="middle">5k Hz</text>
+<line class="grid" x1="880.1" x2="880.1" y1="112" y2="370"/>
+<text class="ink2" x="880.1" y="390.0" font-size="12" text-anchor="middle">10k Hz</text>
+<polyline class="a" stroke-width="2.5" points="90.0,350.6 112.3,350.6 134.6,350.6 156.9,350.6 179.2,350.6 201.5,350.6 223.8,296.9 246.2,232.6 268.5,172.8 290.8,170.1 313.1,170.1 335.4,170.1 357.7,171.2 380.0,173.8 402.3,176.4 424.6,186.9 446.9,197.7 469.2,211.3 491.5,227.2 513.8,249.0 536.2,253.9 558.5,256.7 580.8,261.3 603.1,265.4 625.4,269.0 647.7,272.7 670.0,272.2 692.3,270.9 714.6,272.4 736.9,279.3 759.2,267.1 781.5,234.3 803.8,210.3 826.2,188.3 848.5,165.8 870.8,146.4 893.1,141.1 915.4,151.8 937.7,161.0 960.0,163.6"/>
+<polyline class="b" stroke-width="2.5" stroke-dasharray="7 5" points="90.0,345.7 112.3,346.0 134.6,347.6 156.9,351.9 179.2,358.5 201.5,344.7 223.8,291.9 246.2,231.5 268.5,176.7 290.8,168.3 313.1,172.2 335.4,171.0 357.7,169.9 380.0,173.8 402.3,178.3 424.6,185.8 446.9,196.7 469.2,211.7 491.5,227.2 513.8,248.0 536.2,255.0 558.5,256.3 580.8,260.5 603.1,265.8 625.4,269.9 647.7,272.0 670.0,272.0 692.3,271.0 714.6,272.0 736.9,280.3 759.2,267.9 781.5,234.6 803.8,209.8 826.2,188.1 848.5,165.9 870.8,146.4 893.1,143.0 915.4,152.2 937.7,160.0 960.0,164.2"/>
+<line class="axis" x1="90" x2="960" y1="370" y2="370"/>
+</svg>
