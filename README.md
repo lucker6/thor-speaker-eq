@@ -69,7 +69,7 @@ the host test checks.
 | **Speaker EQ** | EQ on / off | this module |
 | **Saturation** | configured saturation (shown in percent) / stock 100 %; replaces the ThorTune app | `thor-tuner` v0.3.1+, `DISPLAY_SATURATION` set |
 | **Fan curve** | the tuner's measured fan curve (off below 48 °C, levels up to 100 %) / AYN's fan control | `thor-tuner` v0.3.4+ |
-| **Efficiency** | opens a list like AYN's mode tile: "Off", "Efficient" (CPU 2.32/2.84 GHz, GPU 550 MHz, ~80-90 % of the performance), "Max efficiency" (CPU 1.92/2.09 GHz, GPU 401 MHz, best performance per watt) | `thor-tuner` v0.3.4+ |
+| **Efficiency** | opens a list like AYN's mode tile: "Off", "Efficient" (e.g. CPU gold 2.32 · prime 2.84 GHz · GPU 550 MHz, ~80-90 % of the performance), "Max efficiency" (e.g. CPU gold 1.92 · prime 2.09 GHz · GPU 401 MHz, best performance per watt); each entry shows the caps read from `thor-tuner.conf` | `thor-tuner` v0.3.4+ |
 | **Keep visible apps** | Android's low memory killer spares visible apps (the app on the other screen) / stock | `thor-tuner` v0.3.5+ |
 
 The choices survive reboots. AYN's own fan tile and fan settings only work while "Fan curve" is

@@ -13,8 +13,8 @@
     <string name="fan_unconfigured">Set FAN_CURVE in thor-tuner.conf</string>
     <string name="efficiency_label">Efficiency</string>
     <string name="efficiency_off">Off (AYN mode limits)</string>
-    <string name="efficiency_eco">Efficient · GPU 550</string>
-    <string name="efficiency_max">Max efficiency · GPU 401</string>
+    <string name="efficiency_eco">Efficient</string>
+    <string name="efficiency_max">Max efficiency</string>
     <string name="efficiency_unconfigured">Set EFFICIENCY_* in thor-tuner.conf</string>
     <string name="tuner_error">Needs thor-tuner v0.3.4+ and root</string>
     <string name="ab_label">Limiter A/B</string>
