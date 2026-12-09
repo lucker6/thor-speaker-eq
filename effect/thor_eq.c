@@ -16,6 +16,8 @@
  * Runtime switch: system property persist.vendor.audio.thoreq.enable
  * ("0" = bypass, anything else or unset = on). It is read lock-free at most
  * every 50 ms of audio; changes cross-fade over 20 ms.
+ * Listening test: persist.vendor.audio.thoreq.limiter_release_ms (1-5000) overrides the
+ * limiter release (default 500 ms); unset or invalid = default.
  *
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
@@ -52,6 +54,7 @@ struct thoreq_section {
 #include "thoreq_params.h"
 
 #define THOREQ_PROP "persist.vendor.audio.thoreq.enable"
+#define THOREQ_RELEASE_PROP "persist.vendor.audio.thoreq.limiter_release_ms"
 #define FADE_MS 20.0
 #define DENORMAL_FLUSH 1e-20
 
@@ -98,6 +101,11 @@ struct thoreq_ctx {
     const prop_info *pi;
     uint32_t pi_serial;
     size_t frames_since_find;
+    /* limiter release override (listening test) */
+    double release_ms;
+    const prop_info *rel_pi;
+    uint32_t rel_serial;
+    unsigned rel_reads;
 };
 
 static bool uuid_eq(const effect_uuid_t *a, const effect_uuid_t *b) {
@@ -164,7 +172,7 @@ static void setup(struct thoreq_ctx *c, uint32_t rate) {
     c->post_gain = pow(10.0, THOREQ_POST_GAIN_DB / 20.0);
     c->lim_threshold = pow(10.0, THOREQ_LIMITER_THRESHOLD_DB / 20.0);
     /* JamesDSP dynamic.c JLimiterSetCoefficients() */
-    c->lim_rel_coef = exp(-1000.0 / (THOREQ_LIMITER_RELEASE_MS * round(fs)));
+    c->lim_rel_coef = exp(-1000.0 / (c->release_ms * round(fs)));
     c->mix_step = 1000.0 / (FADE_MS * fs);
     reset_state(c);
 }
@@ -190,6 +198,36 @@ static void prop_cb(void *cookie, const char *name, const char *value, uint32_t 
  * per second until the property exists; afterwards the value is read lock-free
  * at most every 50 ms of audio (a short memcpy, no syscall).
  */
+static void rel_cb(void *cookie, const char *name, const char *value, uint32_t serial) {
+    struct thoreq_ctx *c = cookie;
+    (void)name;
+    char *end = NULL;
+    double ms = strtod(value, &end);
+    if (end == value || *end != '\0' || !(ms >= 1.0 && ms <= 5000.0))
+        ms = THOREQ_LIMITER_RELEASE_MS;
+    c->rel_serial = serial;
+    if (ms != c->release_ms) {
+        c->release_ms = ms;
+        c->lim_rel_coef = exp(-1000.0 / (ms * round((double)c->config.inputCfg.samplingRate)));
+        ALOGI("limiter release %.0f ms", ms);
+    }
+}
+
+/* Release override: looked up once per second until it exists, then read with the switch. */
+static void poll_release(struct thoreq_ctx *c) {
+    if (c->rel_pi == NULL) {
+        if (c->rel_reads++ % 20 != 0)
+            return;
+        c->rel_pi = __system_property_find(THOREQ_RELEASE_PROP);
+        if (c->rel_pi == NULL)
+            return;
+        c->rel_serial = 0;
+    }
+    uint32_t serial = __system_property_serial(c->rel_pi);
+    if (serial != c->rel_serial || serial == 0)
+        __system_property_read_callback(c->rel_pi, rel_cb, c);
+}
+
 static void poll_property(struct thoreq_ctx *c, size_t frames) {
     uint32_t rate = c->config.inputCfg.samplingRate;
     c->frames_since_find += frames;
@@ -205,6 +243,7 @@ static void poll_property(struct thoreq_ctx *c, size_t frames) {
         return;
     }
     c->frames_since_find = 0;
+    poll_release(c);
     struct prop_read r = {true, 0};
     __system_property_read_callback(c->pi, prop_cb, &r);
     if (r.serial == c->pi_serial && c->pi_serial != 0)
@@ -486,6 +525,7 @@ static int32_t lib_create(const effect_uuid_t *uuid, int32_t session, int32_t io
     c->user_on = true;
     c->on_speaker = true; /* until the framework tells otherwise */
     c->frames_since_find = (size_t)-1 / 2; /* look up the property on the first call */
+    c->release_ms = THOREQ_LIMITER_RELEASE_MS;
     *handle = (effect_handle_t)c;
     ALOGI("created (session %d, io %d)", session, io);
     return 0;

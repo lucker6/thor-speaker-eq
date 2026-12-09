@@ -1,5 +1,6 @@
 /* Host stub for bionic <sys/system_properties.h> (tests only).
- * Same prototypes as bionic (API 26+); one test-controlled property. */
+ * Same prototypes as bionic (API 26+); two test-controlled properties (find calls are
+ * counted for the first one only). */
 #ifndef STUB_SYSTEM_PROPERTIES_H
 #define STUB_SYSTEM_PROPERTIES_H
 #include <stdint.h>
@@ -15,13 +16,21 @@ struct prop_info {
 };
 
 extern struct prop_info stub_prop;
+extern struct prop_info stub_prop2;
 extern int stub_find_calls;
 
 static inline const prop_info *__system_property_find(const char *name) {
-    stub_find_calls++;
-    if (!stub_prop.exists || strcmp(name, stub_prop.name) != 0)
-        return 0;
-    return &stub_prop;
+    if (strcmp(name, stub_prop.name) == 0) {
+        stub_find_calls++;
+        return stub_prop.exists ? &stub_prop : 0;
+    }
+    if (strcmp(name, stub_prop2.name) == 0 && stub_prop2.exists)
+        return &stub_prop2;
+    return 0;
+}
+
+static inline uint32_t __system_property_serial(const prop_info *pi) {
+    return pi->serial;
 }
 
 static inline void __system_property_read_callback(

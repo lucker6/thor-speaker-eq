@@ -8,6 +8,7 @@
 #include <stdio.h>
 
 struct prop_info stub_prop = {THOREQ_PROP, "", 0, 0};
+struct prop_info stub_prop2 = {THOREQ_RELEASE_PROP, "", 0, 0};
 int stub_find_calls = 0;
 
 static int failures = 0;
@@ -220,6 +221,41 @@ static void test_property_and_bypass(void) {
     stub_prop.exists = 0;
 }
 
+static void run_blocks(effect_handle_t h, int blocks) {
+    enum { B = 480 };
+    float buf[2 * B];
+    for (int blk = 0; blk < blocks; blk++) {
+        for (int i = 0; i < 2 * B; i++)
+            buf[i] = (float)(0.3 * sin(0.01 * (blk * 2 * B + i)));
+        audio_buffer_t ab = {.frameCount = B, .f32 = buf};
+        (*h)->process(h, &ab, &ab);
+    }
+}
+
+static void test_release_override(void) {
+    stub_prop.exists = 1;
+    strcpy(stub_prop.value, "1");
+    stub_prop.serial += 2;
+    effect_handle_t h = make(48000, AUDIO_FORMAT_PCM_FLOAT, EFFECT_BUFFER_ACCESS_WRITE);
+    struct thoreq_ctx *c = (struct thoreq_ctx *)h;
+    double def = c->lim_rel_coef;
+    stub_prop2.exists = 1;
+    strcpy(stub_prop2.value, "60");
+    stub_prop2.serial += 2;
+    run_blocks(h, 150); /* > 1 s lookup interval */
+    CHECK(c->release_ms == 60.0, "release %f ms, want 60", c->release_ms);
+    CHECK(fabs(c->lim_rel_coef - exp(-1000.0 / (60.0 * 48000.0))) < 1e-15, "coef for 60 ms");
+    strcpy(stub_prop2.value, "abc"); /* invalid -> default */
+    stub_prop2.serial += 2;
+    run_blocks(h, 10);
+    CHECK(c->release_ms == THOREQ_LIMITER_RELEASE_MS && c->lim_rel_coef == def,
+          "invalid value must restore the default, got %f ms", c->release_ms);
+    printf("limiter release override: OK\n");
+    AELI.release_effect(h);
+    stub_prop2.exists = 0;
+    stub_prop.exists = 0;
+}
+
 static void set_device(effect_handle_t h, uint32_t dev) {
     int32_t reply = 0;
     uint32_t rs = sizeof(reply);
@@ -332,6 +368,7 @@ int main(void) {
     test_widener();
     test_limiter();
     test_property_and_bypass();
+    test_release_override();
     test_device_gate();
     test_int16_and_accumulate();
     test_silence_flush();
