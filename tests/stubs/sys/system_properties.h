@@ -29,10 +29,6 @@ static inline const prop_info *__system_property_find(const char *name) {
     return 0;
 }
 
-static inline uint32_t __system_property_serial(const prop_info *pi) {
-    return pi->serial;
-}
-
 static inline void __system_property_read_callback(
     const prop_info *pi,
     void (*callback)(void *cookie, const char *name, const char *value, uint32_t serial),

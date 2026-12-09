@@ -201,6 +201,8 @@ static void prop_cb(void *cookie, const char *name, const char *value, uint32_t 
 static void rel_cb(void *cookie, const char *name, const char *value, uint32_t serial) {
     struct thoreq_ctx *c = cookie;
     (void)name;
+    if (serial == c->rel_serial && serial != 0)
+        return;
     char *end = NULL;
     double ms = strtod(value, &end);
     if (end == value || *end != '\0' || !(ms >= 1.0 && ms <= 5000.0))
@@ -223,9 +225,7 @@ static void poll_release(struct thoreq_ctx *c) {
             return;
         c->rel_serial = 0;
     }
-    uint32_t serial = __system_property_serial(c->rel_pi);
-    if (serial != c->rel_serial || serial == 0)
-        __system_property_read_callback(c->rel_pi, rel_cb, c);
+    __system_property_read_callback(c->rel_pi, rel_cb, c); /* no-op while the serial is unchanged */
 }
 
 static void poll_property(struct thoreq_ctx *c, size_t frames) {
