@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name">Thor Tiles</string>
     <string name="tile_label">Speaker EQ</string>
-    <string name="no_root">No root (grant root in KernelSU)</string>
+    <string name="no_root">No root (AYN PServer or KernelSU)</string>
     <string name="saturation_label">Saturation</string>
     <string name="saturation_stock">100 % (stock)</string>
     <string name="saturation_unconfigured">Set DISPLAY_SATURATION in thor-tuner.conf</string>
@@ -17,4 +17,8 @@
     <string name="efficiency_max">Max efficiency · GPU 401</string>
     <string name="efficiency_unconfigured">Set EFFICIENCY_* in thor-tuner.conf</string>
     <string name="tuner_error">Needs thor-tuner v0.3.4+ and root</string>
+    <string name="lmkd_label">Keep visible apps</string>
+    <string name="lmkd_on">Low memory killer spares them</string>
+    <string name="lmkd_off">Stock low memory killer</string>
+    <string name="lmkd_error">Needs thor-tuner v0.3.5+ and root</string>
 </resources>

@@ -30,15 +30,16 @@ speaker EQ and for the [`thor-tuner`](https://github.com/lucker6/ayn-thor-gki) m
 | Download | What it is | Needed |
 |---|---|---|
 | **`thor-speaker-eq-v0.2.1.zip`** | KernelSU module: the speaker effect | yes |
-| **`thor-speaker-eq-tile.apk`** ("Thor Tiles") | Quick settings tiles "Speaker EQ", "Saturation", "Fan curve" and "Efficiency" | optional |
+| **`thor-speaker-eq-tile.apk`** ("Thor Tiles") | Quick settings tiles "Speaker EQ", "Saturation", "Fan curve", "Efficiency" and "Keep visible apps" | optional |
 
 ## Install
 
 1. Turn off JamesDSP in ThorTune (or anything else that mounts JamesDSP into
    `/vendor/lib64/soundfx`), otherwise it replaces this module's files after boot.
 2. Install `thor-speaker-eq-*.zip` in the KernelSU manager and reboot.
-3. Optional: install `thor-speaker-eq-tile.apk`, add the tiles you want and grant root to
-   "Thor Tiles" in KernelSU when asked.
+3. Optional: install `thor-speaker-eq-tile.apk` and add the tiles you want. On AYN's stock
+   firmware the tiles use AYN's own root service (PServer), so no root grant is needed; without
+   it they fall back to KernelSU's `su` (grant root to "Thor Tiles" when asked).
 
 Switch the EQ with the tile, the module's action button, or
 `su -c setprop persist.vendor.audio.thoreq.enable 0|1` (persists across reboots, takes effect
@@ -68,7 +69,8 @@ the host test checks.
 | **Speaker EQ** | EQ on / off | this module |
 | **Saturation** | configured saturation (shown in percent) / stock 100 %; replaces the ThorTune app | `thor-tuner` v0.3.1+, `DISPLAY_SATURATION` set |
 | **Fan curve** | the tuner's measured fan curve (off below 48 °C, levels up to 100 %) / AYN's fan control | `thor-tuner` v0.3.4+ |
-| **Efficiency** | cycles off → "Efficient" (CPU 2.32/2.84 GHz, GPU 550 MHz, ~80-90 % of the performance) → "Max efficiency" (CPU 1.92/2.09 GHz, GPU 401 MHz, best performance per watt) → off | `thor-tuner` v0.3.4+ |
+| **Efficiency** | opens a list like AYN's mode tile: "Off", "Efficient" (CPU 2.32/2.84 GHz, GPU 550 MHz, ~80-90 % of the performance), "Max efficiency" (CPU 1.92/2.09 GHz, GPU 401 MHz, best performance per watt) | `thor-tuner` v0.3.4+ |
+| **Keep visible apps** | Android's low memory killer spares visible apps (the app on the other screen) / stock | `thor-tuner` v0.3.5+ |
 
 The choices survive reboots. AYN's own fan tile and fan settings only work while "Fan curve" is
 off; the efficiency profiles only lower the limits of AYN's performance mode. The tiles run only
@@ -109,7 +111,12 @@ Nothing is written to any partition.
 - As a global effect it sits on one output thread at a time (the one playing music), like
   JamesDSP did.
 - JamesDSP mounted by another tool replaces this module's files; turn it off first.
-- The tiles need root; without it they show an error and change nothing.
+- The tiles need root (AYN's PServer or KernelSU); without it they show an error and change
+  nothing. AYN's PServer accepts commands from every app on the device; Thor Tiles only sends
+  its fixed thor-tuner and EQ commands.
+- Without KernelSU (for example on the stock kernel) the app starts the thor-tuner module at
+  boot through PServer, if the module files are in `/data/adb/modules/thor-tuner`. The speaker
+  effect itself still needs KernelSU, which mounts its audio files.
 
 </details>
 
@@ -122,8 +129,9 @@ tests/        host_test.c: frequency response, limiter, widener, switch, formats
 tools/        fit_eq.py (biquad fit, docs/eq_fit.json), gen_headers.py (effect/thoreq_params.h,
               tests/expected.h), build_apk.sh, package_module.py, make_readme_charts.py
 module/       KernelSU module
-app/          Thor Tiles: quick settings tiles "Speaker EQ", "Saturation", "Fan curve" and
-              "Efficiency" (built without Gradle)
+app/          Thor Tiles: quick settings tiles "Speaker EQ", "Saturation", "Fan curve",
+              "Efficiency" and "Keep visible apps", root through AYN's PServer or su
+              (built without Gradle)
 artwork/      banner and chart of this page
 ```
 

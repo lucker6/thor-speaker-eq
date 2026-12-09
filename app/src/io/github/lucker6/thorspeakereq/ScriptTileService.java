@@ -40,7 +40,8 @@ abstract class ScriptTileService extends TileService {
         run("toggle");
     }
 
-    private void run(String cmd) {
+    /** Runs the script with cmd in the background and shows the state it prints. */
+    void run(String cmd) {
         new Thread(() -> {
             String out = Root.su("sh " + script() + " " + cmd);
             String state;
@@ -53,6 +54,12 @@ abstract class ScriptTileService extends TileService {
             prefs().edit().putString("state", state).apply();
             main.post(() -> show(state));
         }).start();
+    }
+
+    /** Last state the script printed, or "" if unknown. */
+    String cachedState() {
+        String s = prefs().getString("state", null);
+        return s != null ? s : "";
     }
 
     private void show(String state) {
